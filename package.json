@@ -1,0 +1,17 @@
+{
+  "name": "petlife",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Pet Life — Telegram Mini App для владельцев кошек и собак (прототип)",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}
