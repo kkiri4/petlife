@@ -23,13 +23,24 @@ npm run build
 
 ## Где что сейчас
 - Бот: @petlife_app_test_bot (кнопка «Открыть» в чате бота)
-- Репозиторий: github.com/kkiri4/petlife (приватный, пока пустой)
-- Временная ссылка на приложение: https://claude.ai/artifact/1d9Ms3Jp5TAE6NmksW7Cwz
+- Репозиторий: github.com/kkiri4/petlife (приватный)
+- Хостинг: Cloudflare Pages, см. раздел ниже (старая ссылка на claude.ai-артефакт не открывается внутри Telegram — там запрет на встраивание в iframe (CSP frame-ancestors), поэтому и переезжаем на Cloudflare)
+
+## Деплой на Cloudflare Pages
+1. dash.cloudflare.com → Workers & Pages → Create → Pages → Connect to Git → выбрать репозиторий `kkiri4/petlife`.
+2. Настройки сборки:
+   - Framework preset: None
+   - Build command: `npm install && npm run build`
+   - Build output directory: `dist`
+3. Деплой даёт два адреса:
+   - `https://<project>.pages.dev/` — обычная версия (открыть в браузере)
+   - `https://<project>.pages.dev/telegram/` — версия с Telegram WebApp SDK (её указывать боту)
+4. Каждый `git push` в `main` автоматически передеплоивает сайт.
 
 ## Чтобы открыть в Telegram
-1. Создать бота в @BotFather, затем команда /newapp (или Menu Button).
-2. Выложить `dist/telegram/index.html` на любой HTTPS-хостинг (Vercel, Netlify, GitHub Pages).
-3. Указать этот адрес как URL мини-приложения.
+1. Создать бота в @BotFather, затем команда `/newapp` (или Menu Button → Edit menu button URL).
+2. Указать адрес `https://<project>.pages.dev/telegram/` (см. выше) как URL мини-приложения.
+3. Кнопка «Открыть» в чате бота начнёт открывать актуальную версию с Cloudflare вместо старой ссылки на артефакт.
 
 ## Что пока не настоящее
 Нет сервера и входа: данные не синхронизируются между устройствами и людьми. QR-ссылка и «Написать владельцу» демонстрационные.
