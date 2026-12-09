@@ -582,7 +582,7 @@ export function CarriersScreen() {
    готовый поиск с живыми ценами, со встроенной привязкой к маркеру — ничего
    прятать не нужно, это просто скрипт для вставки на сайт. trs/shmarker —
    идентификаторы аккаунта и партнёрского маркера Milena в Travelpayouts. */
-const AVIASALES_WIDGET_SRC = 'https://tpemd.com/content?promo_id=4114&campaign_id=100&trs=614325&shmarker=819476&currency=rub&locale=ru&searchUrl=www.aviasales.ru%2Fsearch&show_hotels=true&powered_by=true';
+const AVIASALES_WIDGET_SRC = 'https://tpemd.com/content?currency=rub&trs=614325&shmarker=819476&show_hotels=true&powered_by=true&locale=ru&searchUrl=www.aviasales.com%2Fsearch&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=0&plain=false&promo_id=7879&campaign_id=100';
 
 export function TicketsScreen() {
   const hostRef = useState(() => ({ el: null as HTMLDivElement | null }))[0];
