@@ -615,23 +615,55 @@ function CityField({ label, value, onChange, exclude }: { label: string; value: 
   );
 }
 
-/** Примерная цена для демо-расчёта — настоящие цены появятся вместе с API Aviasales. */
-function demoPrice(from: City, to: City) {
+type FlightOption = { id: string; carrier: Carrier; time: string; durationH: number; stops: number; price: number };
+
+/** Примерные варианты рейсов для демо-подбора — настоящие цены и рейсы появятся вместе с API Aviasales. */
+function demoFlights(from: City, to: City): FlightOption[] {
   const seed = (from.code + to.code).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  return 8000 + (seed * 137) % 32000;
+  const pool = CARRIERS.filter(c => c.cabin.allowed || c.hold.allowed);
+  const times = ['06:15', '11:40', '15:20', '18:05', '21:30'];
+  return pool.map((carrier, i) => ({
+    id: carrier.id,
+    carrier,
+    time: times[(seed + i * 5) % times.length],
+    durationH: 2 + ((seed + i * 7) % 6),
+    stops: (seed + i * 3) % 3 === 0 ? 0 : 1,
+    price: 7000 + ((seed * (i + 3) * 137) % 24000),
+  })).sort((a, b) => a.price - b.price);
 }
 
 function TicketRoute({ from, to, date, onBack }: { from: City; to: City; date: string; onBack: () => void }) {
+  const flights = useState(() => demoFlights(from, to))[0];
+  const [selected, setSelected] = useState<FlightOption | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const price = demoPrice(from, to);
   const country = COUNTRIES.find(c => c.name === to.country);
   const rule = country ? ruleFor(country.code) : undefined;
+  const minPrice = Math.min(...flights.map(f => f.price));
+  if (!selected) return (
+    <div className="screen">
+      <div className="top"><button className="top-back" onClick={onBack} aria-label="Назад"><Icon n="back" s={20} /><span>Билеты</span></button><div className="top-title" /><div className="top-right" /></div>
+      <header className="page-head"><small className="eyebrow">Маршрут составлен</small><h1>{from.name} → {to.name}</h1><p className="muted-text">{fmtDate(date)} · с учётом питомца ~+7 000 ₽</p></header>
+      <h2 className="sec-title">Варианты рейсов</h2>
+      <div className="card list">
+        {flights.map(f => (
+          <button key={f.id} type="button" className="flight-row" onClick={() => setSelected(f)}>
+            <span>
+              <b>{f.carrier.name.replace(/^Пример: /, '')}</b>
+              <small>{f.time} · {f.durationH} ч {f.stops === 0 ? '· прямой' : `· ${f.stops} пересадка`}{f.price === minPrice ? ' · дешевле всего' : ''}</small>
+            </span>
+            <span className="flight-price">{num(f.price + 7000)} ₽</span>
+          </button>
+        ))}
+      </div>
+      <p className="note">Цены и рейсы — демо-подбор для прототипа, не настоящие данные. Реальные варианты появятся, когда подключим API Aviasales.</p>
+    </div>
+  );
   const go = () => window.open(aviasalesUrl(from.code, to.code, date), '_blank', 'noopener');
   return (
     <div className="screen">
-      <div className="top"><button className="top-back" onClick={onBack} aria-label="Назад"><Icon n="back" s={20} /><span>Билеты</span></button><div className="top-title" /><div className="top-right" /></div>
-      <header className="page-head"><small className="eyebrow">Маршрут составлен</small><h1>{from.name} → {to.name}</h1><p className="muted-text">{fmtDate(date)}</p></header>
-      <div className="card total"><small>Примерно, с учётом питомца</small><b className="big-num">≈ {num(price + 7000)} ₽</b><small className="muted-text">билет ~{num(price)} ₽ + питомец ~7 000 ₽</small></div>
+      <div className="top"><button className="top-back" onClick={() => setSelected(null)} aria-label="Назад"><Icon n="back" s={20} /><span>Билеты</span></button><div className="top-title" /><div className="top-right" /></div>
+      <header className="page-head"><small className="eyebrow">{from.name} → {to.name}</small><h1>{selected.carrier.name.replace(/^Пример: /, '')}</h1><p className="muted-text">{fmtDate(date)} · вылет {selected.time}</p></header>
+      <div className="card total"><small>Примерно, с учётом питомца</small><b className="big-num">≈ {num(selected.price + 7000)} ₽</b><small className="muted-text">билет ~{num(selected.price)} ₽ + питомец ~7 000 ₽</small></div>
       <h2 className="sec-title">Как добраться</h2>
       <div className="card list">
         {rule ? <>
@@ -640,7 +672,7 @@ function TicketRoute({ from, to, date, onBack }: { from: City; to: City; date: s
           ))}
           <div className="rule-row"><span className="row-ic"><Icon n="globe" s={20} /></span><span className="row-main"><b>Правила въезда: {country?.name}</b><small>{rule.summary}</small></span></div>
         </> : <div className="rule-row"><span className="row-ic"><Icon n="globe" s={20} /></span><span className="row-main"><b>Правила въезда: {to.country}</b><small>Пока нет в базе — проверь требования заранее.</small></span></div>}
-        <div className="rule-row"><span className="row-ic"><Icon n="bag" s={20} /></span><span className="row-main"><b>Перевозчик, который возьмёт питомца</b><small>Сверься в разделе «Кто возьмёт» по весу и переноске.</small></span></div>
+        <div className="rule-row"><span className="row-ic"><Icon n="bag" s={20} /></span><span className="row-main"><b>{selected.carrier.name.replace(/^Пример: /, '')} и питомец</b><small>{selected.carrier.how}</small></span></div>
       </div>
       <p className="note">Цена и расчёт — демо-оценка для прототипа, не настоящие данные. Реальные цены и рейсы появятся, когда подключим API Aviasales.</p>
       {!confirming
