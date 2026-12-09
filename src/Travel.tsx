@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Pet, State, Travel, TravelItem, PetTravel } from './types';
 import { Icon, PetArt, Sheet, Field, Seg, Confirm, Top, Empty, Toggle, useApp } from './ui';
 import { today, uid, addDays, fmtDate, daysBetween, plural, petNames, num } from './util';
-import { COUNTRIES, RULES, CARRIERS, CITIES, STEP_ICON, type RuleStep, type Carrier, type CountryRule, type City } from './travelData';
+import { COUNTRIES, RULES, CARRIERS, STEP_ICON, type RuleStep, type Carrier, type CountryRule } from './travelData';
 import { RecordForm } from './Health';
 import { DocForm } from './Docs';
 
@@ -578,131 +578,30 @@ export function CarriersScreen() {
 }
 
 /* ---------- Билеты ----------
-   Партнёрский поиск через Travelpayouts/Aviasales: без своего бэкенда и ключа
-   это можно подключить только как переход по партнёрской ссылке (маркер = её
-   affiliate ID в Travelpayouts). */
-const AVIASALES_MARKER = '819476';
-
-function aviasalesUrl(from: string, to: string, date: string) {
-  const dd = date ? date.slice(8, 10) + date.slice(5, 7) : '';
-  return `https://www.aviasales.ru/search/${from}${dd}${to}1?marker=${AVIASALES_MARKER}`;
-}
-
-/** Поле выбора города: вводишь название, выбираешь из подсказок — код IATA подставляется сам. */
-function CityField({ label, value, onChange, exclude }: { label: string; value: City | null; onChange: (c: City) => void; exclude?: string }) {
-  const [q, setQ] = useState(value?.name || '');
-  const [open, setOpen] = useState(false);
-  const list = q.trim()
-    ? CITIES.filter(c => c.code !== exclude && (c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.country.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 6)
-    : [];
-  return (
-    <Field label={label}>
-      <div className="city-field">
-        <input value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Начни вводить город" />
-        {open && list.length > 0 && (
-          <div className="city-drop">
-            {list.map(c => (
-              <button type="button" key={c.code} onMouseDown={() => { onChange(c); setQ(c.name); setOpen(false); }}>
-                <b>{c.name}</b><small>{c.country}</small>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </Field>
-  );
-}
-
-type FlightOption = { id: string; carrier: Carrier; time: string; durationH: number; stops: number; price: number };
-
-/** Примерные варианты рейсов для демо-подбора — настоящие цены и рейсы появятся вместе с API Aviasales. */
-function demoFlights(from: City, to: City): FlightOption[] {
-  const seed = (from.code + to.code).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const pool = CARRIERS.filter(c => c.cabin.allowed || c.hold.allowed);
-  const times = ['06:15', '11:40', '15:20', '18:05', '21:30'];
-  return pool.map((carrier, i) => ({
-    id: carrier.id,
-    carrier,
-    time: times[(seed + i * 5) % times.length],
-    durationH: 2 + ((seed + i * 7) % 6),
-    stops: (seed + i * 3) % 3 === 0 ? 0 : 1,
-    price: 7000 + ((seed * (i + 3) * 137) % 24000),
-  })).sort((a, b) => a.price - b.price);
-}
-
-function TicketRoute({ from, to, date, onBack }: { from: City; to: City; date: string; onBack: () => void }) {
-  const flights = useState(() => demoFlights(from, to))[0];
-  const [selected, setSelected] = useState<FlightOption | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const country = COUNTRIES.find(c => c.name === to.country);
-  const rule = country ? ruleFor(country.code) : undefined;
-  const minPrice = Math.min(...flights.map(f => f.price));
-  if (!selected) return (
-    <div className="screen">
-      <div className="top"><button className="top-back" onClick={onBack} aria-label="Назад"><Icon n="back" s={20} /><span>Билеты</span></button><div className="top-title" /><div className="top-right" /></div>
-      <header className="page-head"><small className="eyebrow">Маршрут составлен</small><h1>{from.name} → {to.name}</h1><p className="muted-text">{fmtDate(date)} · с учётом питомца ~+7 000 ₽</p></header>
-      <h2 className="sec-title">Варианты рейсов</h2>
-      <div className="card list">
-        {flights.map(f => (
-          <button key={f.id} type="button" className="flight-row" onClick={() => setSelected(f)}>
-            <span>
-              <b>{f.carrier.name.replace(/^Пример: /, '')}</b>
-              <small>{f.time} · {f.durationH} ч {f.stops === 0 ? '· прямой' : `· ${f.stops} пересадка`}{f.price === minPrice ? ' · дешевле всего' : ''}</small>
-            </span>
-            <span className="flight-price">{num(f.price + 7000)} ₽</span>
-          </button>
-        ))}
-      </div>
-      <p className="note">Цены и рейсы — демо-подбор для прототипа, не настоящие данные. Реальные варианты появятся, когда подключим API Aviasales.</p>
-    </div>
-  );
-  const go = () => window.open(aviasalesUrl(from.code, to.code, date), '_blank', 'noopener');
-  return (
-    <div className="screen">
-      <div className="top"><button className="top-back" onClick={() => setSelected(null)} aria-label="Назад"><Icon n="back" s={20} /><span>Билеты</span></button><div className="top-title" /><div className="top-right" /></div>
-      <header className="page-head"><small className="eyebrow">{from.name} → {to.name}</small><h1>{selected.carrier.name.replace(/^Пример: /, '')}</h1><p className="muted-text">{fmtDate(date)} · вылет {selected.time}</p></header>
-      <div className="card total"><small>Примерно, с учётом питомца</small><b className="big-num">≈ {num(selected.price + 7000)} ₽</b><small className="muted-text">билет ~{num(selected.price)} ₽ + питомец ~7 000 ₽</small></div>
-      <h2 className="sec-title">Как добраться</h2>
-      <div className="card list">
-        {rule ? <>
-          {rule.steps.filter(st => st.kind === 'cert' || st.kind === 'permit').slice(0, 1).map(st => (
-            <div key={st.id} className="rule-row"><span className="row-ic"><Icon n={STEP_ICON[st.kind]} s={20} /></span><span className="row-main"><b>{st.title}</b><small>{st.detail}</small></span></div>
-          ))}
-          <div className="rule-row"><span className="row-ic"><Icon n="globe" s={20} /></span><span className="row-main"><b>Правила въезда: {country?.name}</b><small>{rule.summary}</small></span></div>
-        </> : <div className="rule-row"><span className="row-ic"><Icon n="globe" s={20} /></span><span className="row-main"><b>Правила въезда: {to.country}</b><small>Пока нет в базе — проверь требования заранее.</small></span></div>}
-        <div className="rule-row"><span className="row-ic"><Icon n="bag" s={20} /></span><span className="row-main"><b>{selected.carrier.name.replace(/^Пример: /, '')} и питомец</b><small>{selected.carrier.how}</small></span></div>
-      </div>
-      <p className="note">Цена и расчёт — демо-оценка для прототипа, не настоящие данные. Реальные цены и рейсы появятся, когда подключим API Aviasales.</p>
-      {!confirming
-        ? <button className="btn primary wide" onClick={() => setConfirming(true)}><Icon n="plane" s={20} />Купить билет</button>
-        : <div className="card info small warn-info">
-            <b>Перед покупкой уточни у авиакомпании</b>
-            <p>Есть ли место для питомца на этом рейсе — мест для животных обычно мало, и их могут уже занять.</p>
-            <div className="row-btns" style={{ marginTop: 10 }}>
-              <button className="btn soft" onClick={() => setConfirming(false)}>Назад</button>
-              <button className="btn primary" onClick={go}>Перейти к билету</button>
-            </div>
-          </div>}
-    </div>
-  );
-}
+   Официальный виджет поиска Aviasales (конструктор виджетов в Travelpayouts):
+   готовый поиск с живыми ценами, со встроенной привязкой к маркеру — ничего
+   прятать не нужно, это просто скрипт для вставки на сайт. trs/shmarker —
+   идентификаторы аккаунта и партнёрского маркера Milena в Travelpayouts. */
+const AVIASALES_WIDGET_SRC = 'https://tpemd.com/content?promo_id=4114&campaign_id=100&trs=614325&shmarker=819476&currency=rub&locale=ru&searchUrl=www.aviasales.ru%2Fsearch&show_hotels=true&powered_by=true';
 
 export function TicketsScreen() {
-  const [from, setFrom] = useState<City | null>(CITIES[0]);
-  const [to, setTo] = useState<City | null>(null);
-  const [date, setDate] = useState(addDays(today(), 14));
-  const [route, setRoute] = useState(false);
-  const ready = !!from && !!to;
-  if (route && from && to) return <TicketRoute from={from} to={to} date={date} onBack={() => setRoute(false)} />;
+  const hostRef = useState(() => ({ el: null as HTMLDivElement | null }))[0];
+  useEffect(() => {
+    const el = hostRef.el;
+    if (!el) return;
+    el.innerHTML = '';
+    const s = document.createElement('script');
+    s.async = true;
+    s.charset = 'utf-8';
+    s.src = AVIASALES_WIDGET_SRC;
+    el.appendChild(s);
+  }, [hostRef]);
   return (
     <div className="screen">
       <Top backLabel="Путешествия" />
-      <header className="page-head"><h1>Билеты</h1><p className="muted-text">Подберём маршрут и покажем, что нужно для питомца — переход к покупке будет в самом конце.</p></header>
-      <CityField label="Откуда" value={from} onChange={setFrom} exclude={to?.code} />
-      <CityField label="Куда" value={to} onChange={setTo} exclude={from?.code} />
-      <Field label="Дата вылета"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <button className="btn primary wide" disabled={!ready} onClick={() => setRoute(true)}><Icon n="plane" s={20} />Смотреть билеты</button>
+      <header className="page-head"><h1>Билеты</h1><p className="muted-text">Поиск Aviasales — реальные рейсы и цены.</p></header>
+      <div className="card" style={{ padding: 14, minHeight: 260 }} ref={node => { hostRef.el = node; }} />
+      <p className="note">Мест для животных на рейсе обычно мало — уточняй у авиакомпании сразу после покупки, добавлять питомца в бронь нужно отдельно.</p>
     </div>
   );
 }
