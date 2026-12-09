@@ -99,6 +99,7 @@ export function TravelTab() {
       <header className="page-head"><h1>Путешествия</h1><p className="muted-text">Куда пустят, что оформить и когда, кто возьмёт на борт — с учётом твоего питомца.</p></header>
       <NewTripCard />
       <div className="tools">
+        <button className="tool" onClick={() => push({ n: 'tickets' })}><span className="tile-ic"><Icon n="plane" s={24} /></span><b>Билеты</b><small>Найти рейс</small></button>
         <button className="tool" onClick={() => push({ n: 'countries' })}><span className="tile-ic"><Icon n="globe" s={24} /></span><b>Куда пустят</b><small>Правила въезда</small></button>
         <button className="tool" onClick={() => push({ n: 'carriers' })}><span className="tile-ic"><Icon n="bag" s={24} /></span><b>Кто возьмёт</b><small>Перевозчики</small></button>
         <button className="tool" onClick={() => sheet(<PetsTravelSheet />)}><span className="tile-ic"><Icon n="paw" s={24} /></span><b>Переноска</b><small>Вес и размеры</small></button>
@@ -571,6 +572,40 @@ export function CarriersScreen() {
         {([['all', 'Все'], ['cabin', 'В салон'], ['hold', 'Только в багаж'], ['no', 'Не возьмут']] as const).map(([k, l]) => <button key={k} className={'chip' + (flt === k ? ' on' : '')} onClick={() => setFlt(k)}>{l} {cnt[k]}</button>)}
       </div>
       {list.map(c => <CarrierCard key={c.id} c={c} pets={pets} />)}
+    </div>
+  );
+}
+
+/* ---------- Билеты ----------
+   Партнёрский поиск через Travelpayouts/Aviasales: без своего бэкенда и ключа
+   это можно подключить только как переход по партнёрской ссылке (маркер = её
+   affiliate ID в Travelpayouts, бесплатная регистрация на travelpayouts.com).
+   ВАЖНО: AVIASALES_MARKER ниже — заглушка. Подставить реальный marker после
+   регистрации в Travelpayouts, иначе переходы не будут засчитываться в её комиссию. */
+const AVIASALES_MARKER = '000000'; // TODO: заменить на реальный marker из travelpayouts.com
+
+function aviasalesUrl(from: string, to: string, date: string) {
+  const dd = date ? date.slice(8, 10) + date.slice(5, 7) : '';
+  const f = from.trim().toUpperCase().slice(0, 3);
+  const t = to.trim().toUpperCase().slice(0, 3);
+  return `https://www.aviasales.ru/search/${f}${dd}${t}1?marker=${AVIASALES_MARKER}`;
+}
+
+export function TicketsScreen() {
+  const [from, setFrom] = useState('MOW');
+  const [to, setTo] = useState('');
+  const [date, setDate] = useState(addDays(today(), 14));
+  const ready = from.trim().length >= 3 && to.trim().length >= 3;
+  return (
+    <div className="screen">
+      <Top backLabel="Путешествия" />
+      <header className="page-head"><h1>Билеты</h1><p className="muted-text">Поиск авиабилетов через Aviasales — покупка на их стороне, с питомцем сверяйся отдельно по разделу «Кто возьмёт».</p></header>
+      <div className="info small"><p>Это пока переход на сайт Aviasales (поиск и оплата — у них). Показ цен прямо здесь появится, когда подключим их API.</p></div>
+      <Field label="Откуда (код города, напр. MOW)"><input value={from} onChange={e => setFrom(e.target.value)} placeholder="MOW" maxLength={3} /></Field>
+      <Field label="Куда (код города, напр. HKT)"><input value={to} onChange={e => setTo(e.target.value)} placeholder="HKT" maxLength={3} /></Field>
+      <Field label="Дата вылета"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+      <button className="btn primary wide" disabled={!ready} onClick={() => window.open(aviasalesUrl(from, to, date), '_blank', 'noopener')}><Icon n="plane" s={20} />Смотреть билеты</button>
+      <p className="note center">Коды городов — IATA (например, MOW — Москва, HKT — Пхукет, AYT — Анталья).</p>
     </div>
   );
 }

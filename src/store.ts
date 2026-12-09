@@ -20,7 +20,7 @@ export const me = (name: string): Person => ({ id: 'me', name: name || 'Я', rol
 
 export function emptyState(name = ''): State {
   return {
-    v: 1, user: { name, skin: 'boutique', currency: '₽', actor: 'me' }, pets: [], tasks: [], done: {}, records: [], docs: [], memories: [],
+    v: 1, user: { name, skin: 'playful', currency: '₽', actor: 'me' }, pets: [], tasks: [], done: {}, records: [], docs: [], memories: [],
     people: [me(name)], supplies: [], shop: [], expenses: [], trips: [], travels: [],
   };
 }
@@ -71,8 +71,8 @@ function careDemo(t: string, name: string): Pick<State, 'people' | 'supplies' | 
   };
 }
 
-/** Демонстрационные данные. Дать отсчитываются от сегодняшнего дня. */
-export function demoState(name = 'Миля', skin: State['user']['skin'] = 'boutique'): State {
+/** Демонстрационные данные. Даты отсчитываются от сегодняшнего дня. */
+export function demoState(name = 'Миля', skin: State['user']['skin'] = 'playful'): State {
   const t = today();
   const d = (n: number) => addDays(t, n);
   const now = new Date().toISOString();
@@ -157,7 +157,7 @@ export function demoState(name = 'Миля', skin: State['user']['skin'] = 'bout
   return st;
 }
 
-/** Демо-поездки и данные питомцев для неё */
+/** Демо-поездка и данные питомцев для неё */
 function travelDemo(t: string): { travel: Travel; rabies: HealthRecord; lunaTravel: Pet['travel'] } {
   const d = (n: number) => addDays(t, n);
   const items = ['Оригиналы документов и распечатки разрешений', 'Переноска с пелёнкой', 'Корм на дорогу и запас на первые дни', 'Миски и вода', 'Лекарства по назначению врача', 'Пакеты и влажные салфетки', 'Любимый плед']
@@ -172,7 +172,7 @@ function travelDemo(t: string): { travel: Travel; rabies: HealthRecord; lunaTrav
 /** Старые сохранения: добавить новые разделы, для демо — ещё и демо-данные ухода */
 function migrate(s: State): State {
   const u = s.user as Partial<State['user']>;
-  s.user = { name: u.name || '', skin: u.skin || 'boutique', currency: u.currency || '₽', budget: u.budget, actor: u.actor || 'me' };
+  s.user = { name: u.name || '', skin: u.skin || 'playful', currency: u.currency || '₽', budget: u.budget, actor: u.actor || 'me' };
   if (!s.people) {
     const isDemo = s.pets.some(p => p.id === 'luna');
     const care = careDemo(today(), s.user.name);

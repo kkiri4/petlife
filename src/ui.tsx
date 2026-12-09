@@ -10,7 +10,7 @@ export type Route =
   | { n: 'diary'; id: string } | { n: 'memory'; id: string } | { n: 'qr'; id: string }
   | { n: 'public'; id: string }
   | { n: 'food' } | { n: 'supplies' } | { n: 'money' } | { n: 'people' } | { n: 'away' } | { n: 'travel' }
-  | { n: 'travelPlan'; id: string } | { n: 'countries' } | { n: 'country'; id: string } | { n: 'carriers' };
+  | { n: 'travelPlan'; id: string } | { n: 'countries' } | { n: 'country'; id: string } | { n: 'carriers' } | { n: 'tickets' };
 
 export interface Ctx {
   s: State;
@@ -69,6 +69,7 @@ const P: Record<string, ReactNode> = {
   copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" /></>,
   file: <><path d="M7 3.5h7l4 4v13H7z" /><path d="M14 3.5v4h4" /></>,
   user: <><circle cx="12" cy="8.5" r="3.8" /><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" /></>,
+  plane: <path d="M10.5 3.5 12 2l1.5 1.5L13 8l6.5 4v2L13 12l-.7 5 2.2 1.6v1.7L12 19l-2.5 1.3v-1.7l2.2-1.6-.7-5L4.5 14v-2L11 8Z" />,
 };
 export function Icon({ n, s = 22, className }: { n: string; s?: number; className?: string }) {
   return (

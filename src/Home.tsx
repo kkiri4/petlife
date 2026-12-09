@@ -327,10 +327,6 @@ function Account() {
   return (
     <Sheet title="Личный кабинет">
       <Field label="Как к тебе обращаться"><input value={name} onChange={e => setName(e.target.value)} onBlur={() => mut(d => { d.user.name = name.trim(); })} placeholder="Имя" /></Field>
-      <Field label="Оформление">
-        <Seg value={s.user.skin} onChange={v => mut(d => { d.user.skin = v; })} options={[['boutique', 'Бутик'], ['playful', 'Игривое']]} />
-      </Field>
-      <p className="note">«Бутик» — по первому референсу, «Игривое» — по второму. Можно сравнить вживую.</p>
       <Field label="Валюта">
         <Seg value={s.user.currency} onChange={v => mut(d => { d.user.currency = v; })} options={[['₽', '₽'], ['฿', '฿'], ['$', '$'], ['€', '€']]} />
       </Field>

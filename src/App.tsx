@@ -11,7 +11,7 @@ import { CareScreen, FoodScreen, PeopleScreen } from './Care';
 import { SuppliesScreen } from './Supplies';
 import { MoneyScreen } from './Money';
 import { AwayScreen } from './Away';
-import { TravelTab, TripScreen, CountriesScreen, CountryScreen, CarriersScreen } from './Travel';
+import { TravelTab, TripScreen, CountriesScreen, CountryScreen, CarriersScreen, TicketsScreen } from './Travel';
 
 type TG = {
   ready: () => void; expand: () => void;
@@ -91,6 +91,7 @@ export function App() {
     case 'countries': screen = <CountriesScreen />; break;
     case 'country': screen = <CountryScreen code={route.id} />; break;
     case 'carriers': screen = <CarriersScreen />; break;
+    case 'tickets': screen = <TicketsScreen />; break;
     default: screen = <Soon tab={route.n} />;
   }
 
