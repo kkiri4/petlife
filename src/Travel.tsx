@@ -580,10 +580,8 @@ export function CarriersScreen() {
 /* ---------- Билеты ----------
    Партнёрский поиск через Travelpayouts/Aviasales: без своего бэкенда и ключа
    это можно подключить только как переход по партнёрской ссылке (маркер = её
-   affiliate ID в Travelpayouts, бесплатная регистрация на travelpayouts.com).
-   ВАЖНО: AVIASALES_MARKER ниже — заглушка. Подставить реальный marker после
-   регистрации в Travelpayouts, иначе переходы не будут засчитываться в её комиссию. */
-const AVIASALES_MARKER = '000000'; // TODO: заменить на реальный marker из travelpayouts.com
+   affiliate ID в Travelpayouts). */
+const AVIASALES_MARKER = '819476';
 
 function aviasalesUrl(from: string, to: string, date: string) {
   const dd = date ? date.slice(8, 10) + date.slice(5, 7) : '';
