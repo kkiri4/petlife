@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Pet, State, Travel, TravelItem, PetTravel } from './types';
 import { Icon, PetArt, Sheet, Field, Seg, Confirm, Top, Empty, Toggle, useApp } from './ui';
 import { today, uid, addDays, fmtDate, daysBetween, plural, petNames, num } from './util';
-import { COUNTRIES, RULES, CARRIERS, STEP_ICON, type RuleStep, type Carrier, type CountryRule } from './travelData';
+import { COUNTRIES, RULES, CARRIERS, CITIES, STEP_ICON, type RuleStep, type Carrier, type CountryRule, type City } from './travelData';
 import { RecordForm } from './Health';
 import { DocForm } from './Docs';
 
@@ -586,26 +586,49 @@ const AVIASALES_MARKER = '000000'; // TODO: заменить на реальны
 
 function aviasalesUrl(from: string, to: string, date: string) {
   const dd = date ? date.slice(8, 10) + date.slice(5, 7) : '';
-  const f = from.trim().toUpperCase().slice(0, 3);
-  const t = to.trim().toUpperCase().slice(0, 3);
-  return `https://www.aviasales.ru/search/${f}${dd}${t}1?marker=${AVIASALES_MARKER}`;
+  return `https://www.aviasales.ru/search/${from}${dd}${to}1?marker=${AVIASALES_MARKER}`;
+}
+
+/** Поле выбора города: вводишь название, выбираешь из подсказок — код IATA подставляется сам. */
+function CityField({ label, value, onChange, exclude }: { label: string; value: City | null; onChange: (c: City) => void; exclude?: string }) {
+  const [q, setQ] = useState(value?.name || '');
+  const [open, setOpen] = useState(false);
+  const list = q.trim()
+    ? CITIES.filter(c => c.code !== exclude && (c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.country.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 6)
+    : [];
+  return (
+    <Field label={label}>
+      <div className="city-field">
+        <input value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Начни вводить город" />
+        {open && list.length > 0 && (
+          <div className="city-drop">
+            {list.map(c => (
+              <button type="button" key={c.code} onMouseDown={() => { onChange(c); setQ(c.name); setOpen(false); }}>
+                <b>{c.name}</b><small>{c.country}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Field>
+  );
 }
 
 export function TicketsScreen() {
-  const [from, setFrom] = useState('MOW');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState<City | null>(CITIES[0]);
+  const [to, setTo] = useState<City | null>(null);
   const [date, setDate] = useState(addDays(today(), 14));
-  const ready = from.trim().length >= 3 && to.trim().length >= 3;
+  const ready = !!from && !!to;
   return (
     <div className="screen">
       <Top backLabel="Путешествия" />
       <header className="page-head"><h1>Билеты</h1><p className="muted-text">Поиск авиабилетов через Aviasales — покупка на их стороне, с питомцем сверяйся отдельно по разделу «Кто возьмёт».</p></header>
       <div className="info small"><p>Это пока переход на сайт Aviasales (поиск и оплата — у них). Показ цен прямо здесь появится, когда подключим их API.</p></div>
-      <Field label="Откуда (код города, напр. MOW)"><input value={from} onChange={e => setFrom(e.target.value)} placeholder="MOW" maxLength={3} /></Field>
-      <Field label="Куда (код города, напр. HKT)"><input value={to} onChange={e => setTo(e.target.value)} placeholder="HKT" maxLength={3} /></Field>
+      <CityField label="Откуда" value={from} onChange={setFrom} exclude={to?.code} />
+      <CityField label="Куда" value={to} onChange={setTo} exclude={from?.code} />
       <Field label="Дата вылета"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <button className="btn primary wide" disabled={!ready} onClick={() => window.open(aviasalesUrl(from, to, date), '_blank', 'noopener')}><Icon n="plane" s={20} />Смотреть билеты</button>
-      <p className="note center">Коды городов — IATA (например, MOW — Москва, HKT — Пхукет, AYT — Анталья).</p>
+      <button className="btn primary wide" disabled={!ready} onClick={() => window.open(aviasalesUrl(from!.code, to!.code, date), '_blank', 'noopener')}><Icon n="plane" s={20} />Смотреть билеты</button>
     </div>
   );
 }
