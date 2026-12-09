@@ -615,20 +615,63 @@ function CityField({ label, value, onChange, exclude }: { label: string; value: 
   );
 }
 
+/** Примерная цена для демо-расчёта — настоящие цены появятся вместе с API Aviasales. */
+function demoPrice(from: City, to: City) {
+  const seed = (from.code + to.code).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return 8000 + (seed * 137) % 32000;
+}
+
+function TicketRoute({ from, to, date, onBack }: { from: City; to: City; date: string; onBack: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const price = demoPrice(from, to);
+  const country = COUNTRIES.find(c => c.name === to.country);
+  const rule = country ? ruleFor(country.code) : undefined;
+  const go = () => window.open(aviasalesUrl(from.code, to.code, date), '_blank', 'noopener');
+  return (
+    <div className="screen">
+      <div className="top"><button className="top-back" onClick={onBack} aria-label="Назад"><Icon n="back" s={20} /><span>Билеты</span></button><div className="top-title" /><div className="top-right" /></div>
+      <header className="page-head"><small className="eyebrow">Маршрут составлен</small><h1>{from.name} → {to.name}</h1><p className="muted-text">{fmtDate(date)}</p></header>
+      <div className="card total"><small>Примерно, с учётом питомца</small><b className="big-num">≈ {num(price + 7000)} ₽</b><small className="muted-text">билет ~{num(price)} ₽ + питомец ~7 000 ₽</small></div>
+      <h2 className="sec-title">Как добраться</h2>
+      <div className="card list">
+        {rule ? <>
+          {rule.steps.filter(st => st.kind === 'cert' || st.kind === 'permit').slice(0, 1).map(st => (
+            <div key={st.id} className="rule-row"><span className="row-ic"><Icon n={STEP_ICON[st.kind]} s={20} /></span><span className="row-main"><b>{st.title}</b><small>{st.detail}</small></span></div>
+          ))}
+          <div className="rule-row"><span className="row-ic"><Icon n="globe" s={20} /></span><span className="row-main"><b>Правила въезда: {country?.name}</b><small>{rule.summary}</small></span></div>
+        </> : <div className="rule-row"><span className="row-ic"><Icon n="globe" s={20} /></span><span className="row-main"><b>Правила въезда: {to.country}</b><small>Пока нет в базе — проверь требования заранее.</small></span></div>}
+        <div className="rule-row"><span className="row-ic"><Icon n="bag" s={20} /></span><span className="row-main"><b>Перевозчик, который возьмёт питомца</b><small>Сверься в разделе «Кто возьмёт» по весу и переноске.</small></span></div>
+      </div>
+      <p className="note">Цена и расчёт — демо-оценка для прототипа, не настоящие данные. Реальные цены и рейсы появятся, когда подключим API Aviasales.</p>
+      {!confirming
+        ? <button className="btn primary wide" onClick={() => setConfirming(true)}><Icon n="plane" s={20} />Купить билет</button>
+        : <div className="card info small warn-info">
+            <b>Перед покупкой уточни у авиакомпании</b>
+            <p>Есть ли место для питомца на этом рейсе — мест для животных обычно мало, и их могут уже занять.</p>
+            <div className="row-btns" style={{ marginTop: 10 }}>
+              <button className="btn soft" onClick={() => setConfirming(false)}>Назад</button>
+              <button className="btn primary" onClick={go}>Перейти к билету</button>
+            </div>
+          </div>}
+    </div>
+  );
+}
+
 export function TicketsScreen() {
   const [from, setFrom] = useState<City | null>(CITIES[0]);
   const [to, setTo] = useState<City | null>(null);
   const [date, setDate] = useState(addDays(today(), 14));
+  const [route, setRoute] = useState(false);
   const ready = !!from && !!to;
+  if (route && from && to) return <TicketRoute from={from} to={to} date={date} onBack={() => setRoute(false)} />;
   return (
     <div className="screen">
       <Top backLabel="Путешествия" />
-      <header className="page-head"><h1>Билеты</h1><p className="muted-text">Поиск авиабилетов через Aviasales — покупка на их стороне, с питомцем сверяйся отдельно по разделу «Кто возьмёт».</p></header>
-      <div className="info small"><p>Это пока переход на сайт Aviasales (поиск и оплата — у них). Показ цен прямо здесь появится, когда подключим их API.</p></div>
+      <header className="page-head"><h1>Билеты</h1><p className="muted-text">Подберём маршрут и покажем, что нужно для питомца — переход к покупке будет в самом конце.</p></header>
       <CityField label="Откуда" value={from} onChange={setFrom} exclude={to?.code} />
       <CityField label="Куда" value={to} onChange={setTo} exclude={from?.code} />
       <Field label="Дата вылета"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <button className="btn primary wide" disabled={!ready} onClick={() => window.open(aviasalesUrl(from!.code, to!.code, date), '_blank', 'noopener')}><Icon n="plane" s={20} />Смотреть билеты</button>
+      <button className="btn primary wide" disabled={!ready} onClick={() => setRoute(true)}><Icon n="plane" s={20} />Смотреть билеты</button>
     </div>
   );
 }
