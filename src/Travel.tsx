@@ -98,11 +98,11 @@ export function TravelTab() {
     <div className="screen travel">
       <header className="page-head"><h1>Путешествия</h1><p className="muted-text">Куда пустят, что оформить и когда, кто возьмёт на борт — с учётом твоего питомца.</p></header>
       <NewTripCard />
-      <div className="tools">
-        <button className="tool" onClick={() => push({ n: 'tickets' })}><span className="tile-ic"><Icon n="plane" s={24} /></span><b>Билеты</b><small>Найти рейс</small></button>
-        <button className="tool" onClick={() => push({ n: 'countries' })}><span className="tile-ic"><Icon n="globe" s={24} /></span><b>Куда пустят</b><small>Правила въезда</small></button>
-        <button className="tool" onClick={() => push({ n: 'carriers' })}><span className="tile-ic"><Icon n="bag" s={24} /></span><b>Кто возьмёт</b><small>Перевозчики</small></button>
-        <button className="tool" onClick={() => sheet(<PetsTravelSheet />)}><span className="tile-ic"><Icon n="paw" s={24} /></span><b>Переноска</b><small>Вес и размеры</small></button>
+      <div className="tiles">
+        <button className="tile" onClick={() => push({ n: 'tickets' })}><span className="tile-ic"><Icon n="plane" s={24} /></span><b>Билеты</b><small>Найти рейс и купить</small></button>
+        <button className="tile" onClick={() => push({ n: 'countries' })}><span className="tile-ic"><Icon n="globe" s={24} /></span><b>Куда пустят</b><small>Правила въезда по странам</small></button>
+        <button className="tile" onClick={() => push({ n: 'carriers' })}><span className="tile-ic"><Icon n="bag" s={24} /></span><b>Кто возьмёт</b><small>Перевозчики и их условия</small></button>
+        <button className="tile" onClick={() => sheet(<PetsTravelSheet />)}><span className="tile-ic"><Icon n="paw" s={24} /></span><b>Переноска</b><small>Вес и размеры питомца</small></button>
       </div>
       {upcoming.length > 0 && <>
         <h2 className="sec-title">Мои поездки</h2>
@@ -171,6 +171,7 @@ function NewTripCard({ preset }: { preset?: { country?: string } }) {
   };
   return (
     <div className="card new-trip">
+      <div className="new-trip-head"><span className="tile-ic sm"><Icon n="cal" s={18} /></span><span><b>Новая поездка</b><small>Чек-лист: документы, прививки, правила. Билеты ищи в разделе «Билеты» ниже.</small></span></div>
       <div className="route-in">
         <span className="route-line"><i /><i /></span>
         <div className="route-fields">
